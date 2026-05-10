@@ -1,0 +1,39 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: baozi-store-mysql
+    environment:
+      MYSQL_DATABASE: baozi_store
+      MYSQL_USER: baozi
+      MYSQL_PASSWORD: baozi123
+      MYSQL_ROOT_PASSWORD: root123
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: baozi-store-api
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/baozi_store?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: baozi
+      SPRING_DATASOURCE_PASSWORD: baozi123
+      SERVER_PORT: 8080
+    ports:
+      - "${APP_PORT:-8089}:8080"
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
